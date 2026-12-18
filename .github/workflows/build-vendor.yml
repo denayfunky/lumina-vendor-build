@@ -19,9 +19,16 @@ jobs:
         run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
 
       - name: Package vendor and bootstrap cache
-        run: tar -czf lumina-vendor.tar.gz vendor bootstrap/cache
+  run: tar -czf lumina-vendor.tar.gz vendor bootstrap/cache
+    TARGETS=""
+    [ -d "vendor" ] && TARGETS="$TARGETS vendor"
+    [ -d "bootstrap/cache" ] && TARGETS="$TARGETS bootstrap/cache"
+    test -n "$TARGETS"
+    tar --ignore-failed-read -czf lumina-vendor.tar.gz $TARGETS
 
       - uses: actions/upload-artifact@v4
         with:
           name: lumina-vendor
           path: lumina-vendor.tar.gz
+
+      
