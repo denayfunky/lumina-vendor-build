@@ -7,28 +7,44 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: mbstring, xml, ctype, json, pdo_mysql, curl, fileinfo, gd
+          tools: composer:v2
 
-      - name: Install dependencies
-        run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+      - name: Resolve and install dependencies
+        run: |
+          if [ -f "composer.lock" ]; then
+            composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+          else
+            composer update --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+          fi
+
+      - name: Verify build output
+        run: |
+          pwd
+          ls -la
+          ls -la vendor || true
+          ls -la bootstrap/cache || true
 
       - name: Package vendor and bootstrap cache
-  run: tar -czf lumina-vendor.tar.gz vendor bootstrap/cache
-    TARGETS=""
-    [ -d "vendor" ] && TARGETS="$TARGETS vendor"
-    [ -d "bootstrap/cache" ] && TARGETS="$TARGETS bootstrap/cache"
-    test -n "$TARGETS"
-    tar --ignore-failed-read -czf lumina-vendor.tar.gz $TARGETS
+        run: |
+          test -d "vendor"
+          TARGETS="vendor"
+          if [ -d "bootstrap/cache" ] && [ "$(ls -A bootstrap/cache 2>/dev/null)" ]; then
+            TARGETS="$TARGETS bootstrap/cache"
+          fi
+          tar --exclude='vendor/*/.git' --ignore-failed-read -czf lumina-vendor.tar.gz $TARGETS
+          ls -lh lumina-vendor.tar.gz
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
         with:
           name: lumina-vendor
           path: lumina-vendor.tar.gz
-
-      
+          if-no-files-found: error
